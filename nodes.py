@@ -32,7 +32,12 @@ def _cached(key, build):
 
 
 def _engine(bundle, flow_gain, device):
-    from velvet_tts import VelvetTTS
+    from velvet_tts import VelvetTTS, _cuda
+    from velvet_tts._runtime import Runtime
+
+    # CUDA graph capture aborts the process under ComfyUI's cudaMallocAsync allocator
+    # ("CUDA error: invalid argument" on free), so use the plain runtime on GPU too.
+    _cuda.CUDARuntime = lambda model, voice, size, capacity: Runtime(model, voice, size, capacity, 16)
 
     return _cached(("tts", bundle, flow_gain, device), lambda: VelvetTTS(
         bundle=_path("tts_backbone", f"velvet_{bundle}.pt"), device=device, codec="48k", flow_gain=flow_gain))
